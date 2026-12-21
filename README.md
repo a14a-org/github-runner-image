@@ -13,8 +13,13 @@ with the toolchain the fleet's CI workflows expect.
 | Bun 1.4.4 (installed to `/usr/local/bin/bun`) | version-pinned `bun.sh/install` |
 | Python 3 + `pip` | apt package |
 | `build-essential` (gcc, make) | apt package |
-| Docker CLI (static binary, `/usr/local/bin/docker`) | `download.docker.com/linux/static` |
+| Docker CLI 29 with buildx and compose (`/usr/bin/docker`) | inherited from the base image |
+| `gosu` 1.19 (the base entrypoint drops to the runner user with it) | built from source with a current Go |
 | Google Chrome stable (`/opt/google/chrome/chrome`, Playwright's `chrome` channel) | Google's apt repository |
+
+Left out on purpose: podman, buildah and skopeo (no workflow uses them), and
+Node 20 for actions, which runner 2.339.0 and later no longer ship. An action
+that still says `using: node20` runs on Node 24.
 
 The Docker CLI is included but **needs `/var/run/docker.sock` mounted into
 the container** to actually invoke Docker. That mount is configured in
