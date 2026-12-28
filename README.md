@@ -15,9 +15,12 @@ with the toolchain the fleet's CI workflows expect.
 | `build-essential` (gcc, make) | apt package |
 | Docker CLI 29 with buildx and compose (`/usr/bin/docker`) | inherited from the base image |
 | `gosu` 1.19 (the base entrypoint drops to the runner user with it) | built from source with a current Go |
+| `git-lfs` 3.8.1 | inherited from the base image |
 | Google Chrome stable (`/opt/google/chrome/chrome`, Playwright's `chrome` channel) | Google's apt repository |
 
-Left out on purpose: podman, buildah and skopeo (no workflow uses them), and
+Left out on purpose: podman, buildah and skopeo (no workflow uses them), the
+Docker daemon with containerd and runc (jobs use the host's Docker through the
+mounted socket, so `START_DOCKER_SERVICE=true` does not work here), and
 Node 20 for actions, which runner 2.339.0 and later no longer ship. An action
 that still says `using: node20` runs on Node 24.
 

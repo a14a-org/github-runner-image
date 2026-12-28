@@ -4,19 +4,24 @@ FROM golang:1.27-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f
 RUN CGO_ENABLED=0 GOBIN=/out go install -trimpath -ldflags '-s -w' github.com/tianon/gosu@6456aaa0f3c854d199d0f037f068eb97515b7513
 
 # Runner 2.339.0 and later no longer ship Node 20 (CVE-2026-111497).
-FROM myoung34/github-runner:ubuntu-noble@sha256:ba671b7067ba8b5b5fba58b642ef7ee1ba56ed6b20a2b29e399efbf1a6975ca9
+FROM myoung34/github-runner:ubuntu-noble@sha256:0b9682d43631e6dd97b624f930f8b0e210dfbb4da241b554cebb4e02910b5f35
 
 USER root
 
 # The base brings podman, buildah and skopeo. No workflow uses them; jobs use
-# Docker through the mounted socket.
-RUN apt-get purge -y podman buildah skopeo gosu \
+# Docker through the mounted socket, so the Docker daemon (docker-ce) and its
+# containerd and runc (CVE-2026-78663) are not needed either. The docker group
+# has to stay: the entrypoint gives it the group ID of the mounted socket.
+RUN apt-get purge -y podman buildah skopeo gosu docker-ce containerd.io \
     && apt-get autoremove -y --purge \
     && test ! -e /usr/lib/cni \
+    && test ! -e /usr/bin/runc && test ! -e /usr/bin/containerd && test ! -e /usr/bin/dockerd \
+    && id -nG runner | grep -qw docker \
     && docker --version && docker buildx version && docker compose version
 COPY --from=gosu /out/gosu /usr/sbin/gosu
 RUN gosu runner id -un | grep -qx runner \
-    && test ! -e /actions-runner/externals/node20
+    && test ! -e /actions-runner/externals/node20 \
+    && git lfs version
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
       curl \
